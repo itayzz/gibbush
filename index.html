@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>גיבוש</title>
+<meta name="claude:search" content="A Hebrew training app for people preparing for an Israeli army selection day (gibbush). It builds a week-by-week plan around the user's combat-fitness group days, shows today's session with a pre-workout checklist for water, food, sleep and warm-up, runs guided strength workouts with rest timers, and tracks progress. Sea, sand and coral look, with a dune whose ridge is the training load.">
+<meta name="description" content="תוכנית הכנה אישית לגיבוש מסביב לכושר הקרבי: ריצות, חיזוקים, דיונות ושחייה, וצ'קליסט לפני כל אימון.">
+<meta property="og:title" content="גיבוש: תוכנית הכנה אישית">
+<meta property="og:description" content="תוכנית מסביב לכושר הקרבי שלך, וצ'קליסט לפני כל אימון.">
+<meta name="theme-color" content="#0b5470">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="גיבוש">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/store.js">
+<link rel="modulepreload" href="js/dates.js">
+<link rel="modulepreload" href="js/units.js">
+<link rel="modulepreload" href="js/plan.js">
+<link rel="modulepreload" href="js/schedule.js">
+<link rel="modulepreload" href="js/checklist.js">
+<link rel="modulepreload" href="js/html.js">
+<link rel="modulepreload" href="js/scene.js">
+<link rel="modulepreload" href="js/theme.js">
+<link rel="modulepreload" href="js/calendar.js">
+<link rel="modulepreload" href="js/icons.js">
+<link rel="modulepreload" href="js/gear.js">
+<link rel="modulepreload" href="js/views/onboarding.js">
+<link rel="modulepreload" href="js/views/today.js">
+<link rel="modulepreload" href="js/views/prep.js">
+<link rel="modulepreload" href="js/views/planner.js">
+<link rel="modulepreload" href="js/views/progress.js">
+<link rel="modulepreload" href="js/views/me.js">
+<link rel="modulepreload" href="js/views/sheets.js">
+<link rel="modulepreload" href="js/views/workout.js">
+<link rel="modulepreload" href="js/views/fields.js">
+<link rel="modulepreload" href="js/views/parts.js">
+<script>
+// Light or dark before the first paint, so the page never flashes.
+(function (r) {
+  if (r.dataset.theme) { r.dataset.host = r.dataset.theme; return; }
+  var t = 'auto';
+  try { t = (JSON.parse(localStorage.getItem('gibbush-v2')) || {}).theme || t; } catch (e) {}
+  r.dataset.theme = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+})(document.documentElement);
+// If a file did not arrive, say so instead of leaving an empty page.
+function notLoaded() {
+  document.getElementById('app').innerHTML = '<div class="oops"><h1>האפליקציה לא נטענה</h1><p>כנראה החיבור נקטע באמצע. הנתונים שלך שמורים במכשיר.</p><button type="button" class="btn cta" onclick="location.reload()">לנסות שוב</button></div>';
+}
+</script>
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav" aria-label="ניווט" hidden></nav>
+<dialog id="sheet" aria-label="חלון"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px">האפליקציה צריכה JavaScript פעיל בדפדפן.</p></noscript>
+<script type="module" src="js/app.js" onerror="notLoaded()"></script>
+</body>
+</html>
