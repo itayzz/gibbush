@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>בדיקות: גיבוש</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  #sum { font-size: 18px; font-weight: 700; margin: 0 0 18px; }
+  .good { color: #1d7a55; } .bad { color: #c2351a; }
+  li { list-style: none; padding: 9px 0; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+  ul { padding: 0; margin: 0; }
+  pre { white-space: pre-wrap; direction: ltr; text-align: left; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>בדיקות</h1>
+<p id="sum">רץ...</p>
+<ul id="list"></ul>
+<script type="module">
+  import './plan.test.js';
+  import './checklist.test.js';
+  import './state.test.js';
+  import { checkFiles } from './dom.test.js';
+  import { results } from './harness.js';
+  await checkFiles();
+  const passed = results.filter(r => r.ok).length;
+  const sum = document.getElementById('sum');
+  sum.textContent = passed === results.length ? `כל ${passed} הבדיקות עברו` : `${results.length - passed} מתוך ${results.length} נכשלו`;
+  sum.className = passed === results.length ? 'good' : 'bad';
+  for (const r of [...results].sort((a, b) => a.ok - b.ok)) {
+    const li = document.createElement('li');
+    li.textContent = `${r.ok ? '✓' : '✗'} ${r.name}`;
+    if (!r.ok) {
+      li.className = 'bad';
+      const pre = document.createElement('pre');
+      pre.textContent = r.error;
+      li.append(pre);
+    }
+    document.getElementById('list').append(li);
+  }
+</script>
+</body>
+</html>
