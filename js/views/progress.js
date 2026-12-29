@@ -10,8 +10,10 @@ export const METRICS = [
   { id: 'push', t: 'שכיבות סמיכה', show: x => x, better: 1, diff: d => Math.abs(d) },
 ];
 
+export const metricsFor = race => (race ? METRICS.filter(m => m.id === 'run') : METRICS);
+
 export function progressView(ctx) {
-  const { plan, state } = ctx;
+  const { plan, state, unit } = ctx;
   const t = totals(plan);
   const kpis = [[t.done, t.due ? `מתוך ${t.due}` : '', 'אימונים בוצעו'], [+t.km.toFixed(1), 'ק"מ', 'ריצה'], t.swim ? [t.swim >= 1000 ? +(t.swim / 1000).toFixed(1) : t.swim, t.swim >= 1000 ? 'ק"מ' : 'מ\'', 'שחייה'] : [streak(plan), 'שבועות', 'רצף פעיל']];
   return `<div class="view" data-key="v-progress"><main class="wrap stack pg">
@@ -21,8 +23,8 @@ export function progressView(ctx) {
       <div class="chart" id="km-chart" data-keep></div>
       <details class="tbl"><summary>הצגה כטבלה</summary><table><thead><tr><th>שבוע</th><th>בתוכנית</th><th>בוצע</th></tr></thead><tbody>${map(kmRows(plan), r => `<tr><td>${esc(r.name)}</td><td>${r.plan}</td><td>${r.past ? r.done : ''}</td></tr>`)}</tbody></table></details></section>
     <section class="card" data-key="tests"><div class="card-h"><h2 class="h">מבדקים</h2>${btn('מבדק חדש', 'sheet', { cls: 'small solid', ic: 'plus', data: { name: 'test' } })}</div>
-      ${map(METRICS, m => metric(m, series(state, m.id)))}
-      <p class="fine">כדאי לעשות מבדק פעם בחודש, בשבוע קל. מתח ושכיבות סמיכה מעדכנים את החזרות בתוכנית מהשבוע הבא.</p></section></main></div>`;
+      ${map(metricsFor(unit.race), m => metric(m, series(state, m.id)))}
+      <p class="fine">כדאי לעשות מבדק פעם בחודש, בשבוע קל. ${unit.race ? 'הזמן ב-2 ק"מ מעדכן את הקצב הקל שלך מהשבוע הבא.' : 'מתח ושכיבות סמיכה מעדכנים את החזרות בתוכנית מהשבוע הבא.'}</p></section></main></div>`;
 }
 
 export const series = (state, id) => [{ date: state.created, v: state.inp[id] }, ...state.tests.map(t => ({ date: t.date, v: t[id] }))].filter(p => p.v != null);
@@ -72,7 +74,7 @@ export function drawKm(el, plan, onPick) {
     const r = Math.min(4, h, bw / 2);
     return `<path class="${cls}" d="M${x(i).toFixed(1)} ${base}V${(base - h + r).toFixed(1)}q0 ${-r} ${r} ${-r}h${(bw - 2 * r).toFixed(1)}q${r} 0 ${r} ${r}V${base}Z"/>`;
   };
-  const step = max > 20 ? 10 : 5;
+  const step = max > 60 ? 20 : max > 20 ? 10 : 5;
   const grid = [];
   for (let v = 0; v <= max; v += step) grid.push(`<path class="grid" d="M0 ${(base - y(v)).toFixed(1)}H${W - 30}"/><text x="${W}" y="${(base - y(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`);
   const every = Math.ceil(rows.length / 10);

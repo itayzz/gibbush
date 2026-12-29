@@ -35,7 +35,7 @@ export function prepView(ctx) {
       <div class="pr-t" role="status"><h1>${prep.ready ? 'הכול מוכן' : tx(`לפני ${main.k === 'group' ? 'הכושר הקרבי' : main.t}`)}</h1>
         <p><button type="button" class="time-btn" data-act="sheet" data-name="hour">${icon('clock')}<span>${esc(hour)}</span>${icon('pencil', 'sm')}</button><span>${esc(countdown(ctx))}</span></p></div>
       <ol class="cl">${map(list.items, i => item(i, ctx))}</ol>
-      ${when(prep.ready, () => `<p class="pr-after">בזמן האימון: כוס מים כל 15 עד 20 דקות, ולא יותר מליטר בשעה.</p>`)}
+      ${when(prep.ready, () => `<p class="pr-after">בזמן האימון: כוס מים כל 15 עד 20 דקות, ולא יותר מליטר בשעה.${main.ultra && main.min >= 90 ? ' ולאכול משהו כל חצי שעה, מההתחלה.' : ''}</p>`)}
     </main>
     <footer class="pr-f"><div class="wrap">${prep.ready
       ? btn('יוצאים לאימון', main.k === 'group' ? 'off' : 'start', { cls: 'cta', data: { wk: main.wk, sk: main.key } })

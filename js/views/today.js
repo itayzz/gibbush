@@ -5,16 +5,18 @@ import { DAY_NAMES, DAY_SHORT, fmtLong, hm, parse } from '../dates.js';
 import { PHASES } from '../plan.js';
 import { BOTTLE, CUP, mainSession, ml } from '../checklist.js';
 import { isTraining, training } from '../schedule.js';
-import { GEAR_ITEMS } from '../gear.js';
-import { btn, factList, facts, sessionState, stateTag, tank, tile } from './parts.js';
+import { gearFor } from '../gear.js';
+import { btn, factList, facts, sessionState, stateTag, tank, tightText, tile } from './parts.js';
 
 export function hero(ctx) {
   const { plan, week, unit, now } = ctx;
   const n = plan.toGib;
-  const big = n > 1 ? `<b>${n}</b><span>ימים לגיבוש<br>${esc(unit.name)}</span>`
-    : n === 1 ? `<b class="word">מחר</b><span>הגיבוש<br>${esc(unit.name)}</span>`
-      : n === 0 ? `<b class="word">היום</b><span>הגיבוש<br>${esc(unit.name)}</span>`
-        : `<b class="word">סיימת</b><span>את הדרך<br>לגיבוש ${esc(unit.name)}</span>`;
+  const to = unit.race ? 'למרוץ' : 'לגיבוש';
+  const the = unit.race ? 'המרוץ' : 'הגיבוש';
+  const big = n > 1 ? `<b>${n}</b><span>ימים ${to}<br>${esc(unit.name)}</span>`
+    : n === 1 ? `<b class="word">מחר</b><span>${the}<br>${esc(unit.name)}</span>`
+      : n === 0 ? `<b class="word">היום</b><span>${the}<br>${esc(unit.name)}</span>`
+        : `<b class="word">סיימת</b><span>את הדרך<br>${unit.race ? 'ל' : 'לגיבוש '}${esc(unit.name)}</span>`;
   const sub = n < 0 ? '' : week && week.ph !== 'pre' ? `שבוע ${week.w + 1} מתוך ${plan.N}, ${phaseText(week)}` : 'ימי פתיחה, לפני שבוע 1';
   return `<header class="hero"><div class="scene" id="scene" data-keep></div><div class="hero-in wrap">
     <p class="hero-date">${esc(fmtLong(now))}</p><h1 class="big">${big}</h1>${when(sub, () => `<p class="hero-sub">${esc(sub)}</p>`)}</div></header>`;
@@ -23,9 +25,9 @@ const phaseText = w => (w.deload ? 'שבוע קל' : w.ph === 'taper' ? 'הור�
 
 export function todayView(ctx) {
   const { plan, state } = ctx;
-  if (plan.toGib < 0) return `<div class="view" data-key="v-today">${hero(ctx)}<main class="wrap stack">${afterCard()}</main></div>`;
+  if (plan.toGib < 0) return `<div class="view" data-key="v-today">${hero(ctx)}<main class="wrap stack">${afterCard(ctx)}</main></div>`;
   return `<div class="view" data-key="v-today">${hero(ctx)}<main class="wrap stack home">
-    <div class="col">${notSaved(ctx)}${painBanner(ctx)}${dayCards(ctx)}${missedCard(ctx)}${feedbackCard(ctx)}${testCard(ctx)}${plan.toGib <= 10 ? gearCard(state) : ''}</div>
+    <div class="col">${notSaved(ctx)}${painBanner(ctx)}${tightCard(ctx)}${dayCards(ctx)}${missedCard(ctx)}${feedbackCard(ctx)}${testCard(ctx)}${plan.toGib <= 10 ? gearCard(state, ctx.unit) : ''}</div>
     <div class="col">${weekStrip(ctx)}${waterCard(ctx)}${tomorrowCard(ctx)}${installCard(ctx)}</div></main></div>`;
 }
 
@@ -87,6 +89,9 @@ function prepStrip({ list, prep, checks }) {
 
 const notSaved = ({ canSave }) => when(!canSave, () => `<section class="card note bad" data-key="not-saved">${icon('alert')}<div><b>הנתונים לא נשמרים</b><p>הדפדפן חוסם שמירה, אז הכול יימחק כשהדף ייסגר. לפתוח בחלון רגיל ולא פרטי, או להעתיק גיבוי.</p>${btn('להעתיק גיבוי', 'backup-copy', { cls: 'small' })}</div></section>`);
 
+// Only until the plan is well under way: after that it is too late to be useful every day.
+const tightCard = ({ plan, week }) => when(plan.tight && plan.toGib > 0 && (!week || week.w < 2), () => `<section class="card note bad" data-key="tight">${icon('alert')}<div><b>התאריך קרוב מדי</b><p>${tx(tightText(plan))}</p>${btn('לשנות תאריך או מרחק', 'edit', { cls: 'small' })}</div></section>`);
+
 const painBanner = ({ week, state }) => when(week && state.pain[week.iso], () => `<section class="card note bad" data-key="pain">${icon('alert')}<div><b>דיווחת על כאב</b><p>ריצות, דיונות וסחיבות מושהות עד סוף השבוע. אם הכאב חוזר או לא עובר, צריך להיבדק אצל רופא.</p>${btn('הכאב עבר', 'pain-over', { cls: 'small' })}</div></section>`);
 
 function missedCard({ plan, week, moveFor }) {
@@ -109,12 +114,13 @@ function feedbackCard({ plan, week, day, state }) {
   return `<section class="card" data-key="fb"><h2 class="h">${w === week ? 'איך היה השבוע?' : 'איך היה השבוע שעבר?'}</h2><p class="desc">לפי התשובה משתנה העומס בהמשך.</p>${feedbackButtons(w.iso, state.fb[w.iso])}</section>`;
 }
 
-const testCard = ({ week, day, state }) => when(week?.deload && day.dow >= 4 && !state.tests.some(t => t.date >= week.iso), () =>
+const testCard = ({ week, day, state, unit }) => when(!unit.race && week?.deload && day.dow >= 4 && !state.tests.some(t => t.date >= week.iso), () =>
   `<section class="card note" data-key="test"><span class="tile k-run">${icon('timer')}</span><div><b>השבוע קל, זמן טוב למבדק</b><p>2 ק"מ, מתח ושכיבות סמיכה. התוכנית תתעדכן לפי התוצאות.</p>${btn('לרשום מבדק', 'sheet', { cls: 'small solid', data: { name: 'test' } })}</div></section>`);
 
-export const gearCard = state => {
-  const n = GEAR_ITEMS.filter(i => state.gear[i.id]).length;
-  return `<button type="button" class="card note as-btn" data-key="gear" data-act="sheet" data-name="gear">${tile('carry')}<span><b>לארוז לגיבוש</b><small>${n} מתוך ${GEAR_ITEMS.length} ארוזים</small></span>${icon('next', 'chev')}</button>`;
+export const gearCard = (state, unit) => {
+  const items = gearFor(state.inp);
+  const n = items.filter(i => state.gear[i.id]).length;
+  return `<button type="button" class="card note as-btn" data-key="gear" data-act="sheet" data-name="gear">${tile('carry')}<span><b>לארוז ${unit.race ? 'למרוץ' : 'לגיבוש'}</b><small>${n} מתוך ${items.length} ארוזים</small></span>${icon('next', 'chev')}</button>`;
 };
 
 const installCard = ({ canInstall, state }) => when(canInstall && !state.seenInstall && Object.keys(state.done).length, () =>
@@ -151,5 +157,6 @@ function tomorrowCard({ tomorrow, tomorrowHour }) {
 }
 const tomorrowTip = hour => (hour < '09:30' ? 'ארוחת ערב טובה הערב ולישון מוקדם.' : `ארוחה מלאה עד ${hm(+hour.slice(0, 2) * 60 + +hour.slice(3) - 180)}.`);
 
-const afterCard = () => `<section class="card day-card finished"><div class="dc-h"><span class="tile lg ok">${icon('check')}</span><div><h2>הגיבוש מאחוריך</h2><p>עכשיו לנוח, לפחות שבוע, לפני שחוזרים לעומס.</p></div></div>
-  <div class="btns">${btn('לבנות תוכנית חדשה', 'new-plan', { cls: 'cta' })}</div></section>`;
+const afterCard = ({ unit }) => `<section class="card day-card finished"><div class="dc-h"><span class="tile lg ok">${icon('check')}</span><div><h2>${unit.race ? 'המרוץ מאחוריך' : 'הגיבוש מאחוריך'}</h2><p>${unit.race ? 'עכשיו לנוח. שבוע בלי ריצה, ואז לחזור לאט, כי הגוף עוד מתאושש גם כשהרגליים כבר לא כואבות.' : 'עכשיו לנוח, לפחות שבוע, לפני שחוזרים לעומס.'}</p></div></div>
+  <div class="btns">${btn('לבנות תוכנית חדשה', 'new-plan', { cls: 'cta' })}</div></section>
+  ${unit.race ? '' : `<section class="card note" data-key="ultra">${tile('run')}<div><b>כבר קיבלת שיבוץ ומשעמם לך?</b><p>יש תוכנית נפרדת לאולטרה מרתון, מ-50 עד 160 ק"מ. מה שכבר עשית נשאר שמור.</p>${btn('להתאמן לאולטרה', 'to-ultra', { cls: 'small solid' })}</div></section>`}`;

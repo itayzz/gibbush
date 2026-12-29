@@ -4,9 +4,10 @@ import { icon } from '../icons.js';
 import { DAY_NAMES, fmtLong, fmtShort, parse } from '../dates.js';
 import { AFTER, MAX_PER_HOUR, ml, waterPlan } from '../checklist.js';
 import { findSession, moveOptions } from '../schedule.js';
-import { GEAR_ITEMS } from '../gear.js';
+import { gearFor } from '../gear.js';
+import { isUltra } from '../units.js';
 import { btn, exercises, factList, facts, sheetHead, stateTag, tile } from './parts.js';
-import { bodyFields, dateField, dateOk, groupField, levelFields, restField, testFields, unitField } from './fields.js';
+import { bodyFields, dateField, dateOk, distField, groupField, levelFields, restField, testFields, ultraLevel, ultraWeek, unitField } from './fields.js';
 
 const PLAYABLE = new Set(['run', 'swim', 'str', 'crawl', 'dune', 'carry']);
 const ref = s => ({ wk: s.wk, sk: s.key });
@@ -70,7 +71,7 @@ export const sheets = {
     const s = findSession(plan, wk, sk);
     if (!s) return '';
     return `${sheetHead('כמה יצא?', s.t)}<form data-form="finish" data-wk="${esc(wk)}" data-sk="${esc(sk)}">
-      <label class="big-n"><input type="number" inputmode="decimal" id="sh-km" name="km" min="0" max="60" step="0.1" value="${esc(km)}" required><span>ק"מ</span></label>
+      <label class="big-n"><input type="number" inputmode="decimal" id="sh-km" name="km" min="0" max="200" step="0.1" value="${esc(km)}" required><span>ק"מ</span></label>
       <p class="hint">זמן: ${Math.floor(sec / 60)} דקות</p>
       <div class="btns col-b">${btn('שמירה', 'none', { cls: 'cta', type: 'submit' })}</div></form>`;
   },
@@ -86,14 +87,17 @@ export const sheets = {
     return `${sheetHead('לצאת מהאימון?')}<div class="btns col-b">${btn('להמשיך באימון', 'close', { cls: 'cta' })}${btn('לסיים ולסמן שבוצע', 'finish', { ic: 'check' })}${btn('לצאת בלי לשמור', 'abandon', { cls: 'bad' })}</div>`;
   },
 
-  test({ ui }) {
-    return `${sheetHead('מבדק חדש', 'אחרי חימום טוב, כשאין כאב')}${testFields(ui.form)}<div class="btns col-b">${btn('שמירה', 'save-test', { cls: 'cta' })}</div>
-      <p class="fine">מתח ושכיבות סמיכה: ברצף, עד שהצורה נשברת. הריצה במסלול שטוח ומדוד.</p>`;
+  test({ ui, state }) {
+    const race = isUltra(state.inp);
+    return `${sheetHead('מבדק חדש', 'אחרי חימום טוב, כשאין כאב')}${testFields(ui.form, race)}<div class="btns col-b">${btn('שמירה', 'save-test', { cls: 'cta' })}</div>
+      <p class="fine">${race ? '' : 'מתח ושכיבות סמיכה: ברצף, עד שהצורה נשברת. '}הריצה במסלול שטוח ומדוד.</p>`;
   },
 
   gear({ state }) {
-    const groups = [...new Set(GEAR_ITEMS.map(i => i.g))];
-    return `${sheetHead('לארוז לגיבוש', 'רשימה כללית. מה שכתוב בזימון קובע.')}${map(groups, g => `<h3 class="gr">${esc(g)}</h3><div class="gear">${map(GEAR_ITEMS.filter(i => i.g === g), i =>
+    const items = gearFor(state.inp);
+    const race = isUltra(state.inp);
+    const groups = [...new Set(items.map(i => i.g))];
+    return `${sheetHead(race ? 'לארוז למרוץ' : 'לארוז לגיבוש', race ? 'רשימה כללית. ציוד החובה של המרוץ קובע.' : 'רשימה כללית. מה שכתוב בזימון קובע.')}${map(groups, g => `<h3 class="gr">${esc(g)}</h3><div class="gear">${map(items.filter(i => i.g === g), i =>
       `<button type="button" role="checkbox" aria-checked="${!!state.gear[i.id]}" class="${state.gear[i.id] ? 'on' : ''}" data-act="gear" data-id="${i.id}"><span class="box">${icon('check')}</span><span>${tx(i.t)}</span></button>`)}</div>`)}`;
   },
 
@@ -113,8 +117,9 @@ export const sheets = {
 
   edit({ ui }) {
     const f = { ...ui.form, noSkip: false };
-    return `${sheetHead('עריכת הפרטים')}${unitField(f)}${dateField(f)}${groupField(f)}${restField(f)}${levelFields(f)}${bodyFields(f)}
-      <div class="btns col-b sticky">${btn('לעדכן את התוכנית', 'save-edit', { cls: 'cta', off: !dateOk(f.date) })}</div>`;
+    const fields = isUltra(f) ? distField(f) + ultraLevel(f) + dateField(f) + ultraWeek(f) : dateField(f) + groupField(f) + restField(f) + levelFields(f);
+    return `${sheetHead(ui.sheet?.data?.fresh ? 'תוכנית לאולטרה מרתון' : 'עריכת הפרטים')}${ui.sheet?.data?.fresh ? '' : unitField(f)}${fields}${bodyFields(f)}
+      <div class="btns col-b sticky">${btn(ui.sheet?.data?.fresh ? 'לבנות את התוכנית' : 'לעדכן את התוכנית', 'save-edit', { cls: 'cta', off: !dateOk(f.date) })}</div>`;
   },
 
   backup({ embedded }) {
