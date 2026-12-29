@@ -1,6 +1,6 @@
 // Everything the user enters lives here, in this browser only (localStorage). No server.
 import { iso, parse, today } from './dates.js';
-import { UNITS } from './units.js';
+import { UNITS, unitId } from './units.js';
 
 const KEY = 'gibbush-v2';
 
@@ -54,7 +54,7 @@ export function cleanInput(raw) {
   if (!isObj(raw)) return null;
   const d = DEFAULT_INPUT;
   return {
-    unit: UNITS[raw.unit] ? raw.unit : null,
+    unit: unitId(raw.unit),
     date: isDate(raw.date) ? raw.date : '',
     group: Array.isArray(raw.group) ? [...new Set(raw.group.map(Number).filter(n => n >= 0 && n <= 6 && Number.isInteger(n)))].sort() : [],
     gdunes: oneOf(raw.gdunes, ['yes', 'no'], d.gdunes),
@@ -82,6 +82,7 @@ export function clean(raw) {
   s.created = isDate(raw.created) ? raw.created : null;
   if (s.inp && (!s.inp.unit || !s.inp.date || !s.created)) s.inp = null;
   s.draft = cleanInput(raw.draft);
+  if (s.draft && !UNITS[s.draft.unit]) s.draft.unit = null; // no plan yet, so choose from today's list
   s.step = num(raw.step, 0, 6, 0);
   s.fb = dict(raw.fb, isDate, v => (['easy', 'ok', 'hard', 'pain'].includes(v) ? v : undefined));
   s.done = dict(raw.done, isDate, v => dict(v, isKey, cleanDone));

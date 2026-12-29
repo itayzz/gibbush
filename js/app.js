@@ -28,8 +28,11 @@ const embedded = !!window.claude;
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+// Apps like TikTok open links in a small browser of their own. It cannot install the app, and what is saved there stays there.
+const inApp = !standalone && /musical_ly|BytedanceWebview|ByteLocale|TikTok|trill_|Instagram|FBAN|FBAV|Snapchat/i.test(navigator.userAgent);
+
 // Screen state that is not worth saving.
-const ui = { sel: null, sheet: null, form: null, reveal: false, prompt: null, pick: null };
+const ui = { sel: null, sheet: null, form: null, reveal: false, prompt: null, pick: null, stay: false };
 
 /* ---------- navigation ---------- */
 
@@ -111,7 +114,7 @@ function render() {
     if (ui.reveal) {
       ctx = context();
       morph(app, revealView({ plan: ctx.plan, state }));
-    } else morph(app, onboardingView({ draft, step: state.step }));
+    } else morph(app, onboardingView({ draft, step: state.step, homeFirst: ios && !embedded && !standalone && !inApp }));
     drawPictures();
     renderSheet();
     return;
@@ -350,6 +353,7 @@ const actions = {
 
   // first setup
   'ob-next': () => {
+    if (inApp && !state.step && !ui.stay) return openSheet('browser');
     const d = state.draft || { ...DEFAULT_INPUT };
     if (STEPS[state.step] && !STEPS[state.step].ok(d)) return;
     if (state.step < STEPS.length - 1) {
@@ -362,6 +366,13 @@ const actions = {
       buzz(20);
     }
     window.scrollTo(0, 0);
+  },
+  'stay-here': () => { ui.stay = true; closeSheet(); actions['ob-next'](); },
+  'copy-link': async () => {
+    try {
+      await navigator.clipboard.writeText(location.origin + location.pathname);
+      toast('הקישור הועתק. עכשיו להדביק אותו בדפדפן.');
+    } catch { toast(`ההעתקה לא הצליחה. הכתובת: ${location.host}${location.pathname}`); }
   },
   'ob-back': () => { update(s => { s.step = Math.max(0, s.step - 1); }); window.scrollTo(0, 0); enter(); },
   'ob-done': () => {
@@ -637,6 +648,8 @@ setInterval(() => { if (document.visibilityState === 'visible' && route !== 'wor
 
 function boot(data) {
   load(data?.state);
+  // Weeks that are over are kept as they were, so an update to the app never rewrites them.
+  if (state.inp) { freezePast(state, today()); save(); }
   route = readRoute();
   if (state.active && state.inp) route = 'workout';
   render();
