@@ -1,12 +1,14 @@
 // Everything the user enters lives here, in this browser only (localStorage). No server.
 import { iso, parse, today } from './dates.js';
-import { UNITS, unitId } from './units.js';
+import { isOffered, unitId } from './units.js';
 
 const KEY = 'gibbush-v2';
 
 export const DEFAULT_INPUT = {
   unit: null, date: '', group: [], gdunes: 'no', rest: 6, ghour: '18:00', hour: '17:00',
   run: 570, runs: 1, pull: 8, push: 30, swim: 'basic', kg: 70,
+  // Only for an ultramarathon. asof: the day the running details were entered.
+  dist: 50, longest: 8, wkm: 20, rdays: 4, lhour: '06:30', asof: '',
 };
 
 export const emptyState = () => ({
@@ -67,12 +69,18 @@ export function cleanInput(raw) {
     push: num(raw.push, 0, 150, d.push),
     swim: oneOf(raw.swim, ['none', 'basic', 'strong'], d.swim),
     kg: num(raw.kg, 40, 140, d.kg),
+    dist: oneOf(+raw.dist, [50, 80, 100, 160], d.dist),
+    longest: num(raw.longest, 0, 60, d.longest),
+    wkm: num(raw.wkm, 0, 150, d.wkm),
+    rdays: oneOf(+raw.rdays, [3, 4, 5], d.rdays),
+    lhour: isTime(raw.lhour) ? raw.lhour : d.lhour,
+    asof: isDate(raw.asof) ? raw.asof : '',
   };
 }
 
 const cleanDone = v => {
   if (!isObj(v) || !isDate(v.date)) return undefined;
-  return { date: v.date, at: num(v.at, 0, 8e15, 0), k: String(v.k || '').slice(0, 10), t: String(v.t || '').slice(0, 80), km: num(v.km, 0, 100, 0), m: num(v.m, 0, 20000, 0), sec: num(v.sec, 0, 86400, 0) };
+  return { date: v.date, at: num(v.at, 0, 8e15, 0), k: String(v.k || '').slice(0, 10), t: String(v.t || '').slice(0, 80), km: num(v.km, 0, 200, 0), m: num(v.m, 0, 20000, 0), sec: num(v.sec, 0, 86400, 0) };
 };
 
 export function clean(raw) {
@@ -82,7 +90,7 @@ export function clean(raw) {
   s.created = isDate(raw.created) ? raw.created : null;
   if (s.inp && (!s.inp.unit || !s.inp.date || !s.created)) s.inp = null;
   s.draft = cleanInput(raw.draft);
-  if (s.draft && !UNITS[s.draft.unit]) s.draft.unit = null; // no plan yet, so choose from today's list
+  if (s.draft && !isOffered(s.draft.unit)) s.draft.unit = null; // no plan yet, so choose from today's list
   s.step = num(raw.step, 0, 6, 0);
   s.fb = dict(raw.fb, isDate, v => (['easy', 'ok', 'hard', 'pain'].includes(v) ? v : undefined));
   s.done = dict(raw.done, isDate, v => dict(v, isKey, cleanDone));

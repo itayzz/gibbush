@@ -1,3 +1,5 @@
+import { isUltra } from './units.js';
+
 // Packing list for the selection day. General advice: the call-up letter always wins.
 export const GEAR_ITEMS = [
   { id: 'letter', g: 'מסמכים', t: 'הזימון ותעודת זהות' },
@@ -16,3 +18,20 @@ export const GEAR_ITEMS = [
   { id: 'watch', g: 'עוד', t: 'שעון פשוט' },
   { id: 'sleep', g: 'עוד', t: 'שק שינה, אם כתוב בזימון' },
 ];
+
+// For an ultramarathon. The race's own list of mandatory gear always wins.
+const RACE_ITEMS = [
+  { id: 'u-id', g: 'מסמכים', t: 'תעודת זהות, אישור הרשמה והצהרת בריאות' },
+  { id: 'u-shoes', g: 'לבוש', t: 'נעליים שכבר רצת איתן ריצה ארוכה' },
+  { id: 'u-socks', g: 'לבוש', t: 'זוג גרביים נוסף להחלפה באמצע' },
+  { id: 'u-shirt', g: 'לבוש', t: 'חולצה שלא משפשפת, ושכבה חמה' },
+  { id: 'u-hat', g: 'לבוש', t: 'כובע וקרם הגנה' },
+  { id: 'u-vest', g: 'על הגוף', t: 'תיק ריצה עם בקבוקים או שקית שתייה' },
+  { id: 'u-food', g: 'על הגוף', t: 'אוכל שכבר ניסית בריצות הארוכות' },
+  { id: 'u-salt', g: 'על הגוף', t: 'משהו מלוח או טבליות מלח' },
+  { id: 'u-lamp', g: 'על הגוף', t: 'פנס ראש וסוללה נוספת, אם רצים בחושך' },
+  { id: 'u-phone', g: 'על הגוף', t: 'טלפון טעון, עם המספר של מארגני המרוץ' },
+  { id: 'u-feet', g: 'טיפול בגוף', t: 'פלסטרים לשלפוחיות ווזלין לשפשופים' },
+  { id: 'u-after', g: 'אחרי', t: 'בגדים יבשים, כפכפים ואוכל' },
+];
+export const gearFor = inp => (isUltra(inp) ? RACE_ITEMS : GEAR_ITEMS);
