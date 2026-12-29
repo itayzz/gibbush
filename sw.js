@@ -6,7 +6,7 @@ const WAIT = 2500;
 const FILES = [
   './', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/calendar.js', 'js/checklist.js', 'js/dates.js', 'js/gear.js', 'js/html.js', 'js/icons.js', 'js/plan.js',
-  'js/scene.js', 'js/schedule.js', 'js/store.js', 'js/theme.js', 'js/units.js',
+  'js/scene.js', 'js/schedule.js', 'js/store.js', 'js/theme.js', 'js/ultra.js', 'js/units.js',
   'js/views/fields.js', 'js/views/me.js', 'js/views/onboarding.js', 'js/views/parts.js', 'js/views/planner.js',
   'js/views/prep.js', 'js/views/progress.js', 'js/views/sheets.js', 'js/views/today.js', 'js/views/workout.js',
   'icons/icon-192.png', 'icons/apple-touch-icon.png',
