@@ -2,6 +2,7 @@
 import { iso, parse, toMin } from './dates.js';
 import { buildChecklist, mainSession, ml } from './checklist.js';
 import { hourOf, training } from './schedule.js';
+import { isUltra } from './units.js';
 
 const pad = n => String(n).padStart(2, '0');
 const text = s => String(s).replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n');
@@ -34,7 +35,7 @@ const stamp = (dateIso, min) => {
 
 export function planToIcs(plan, state, now = new Date()) {
   const utc = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//gibbush//plan//HE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:הכנה לגיבוש'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//gibbush//plan//HE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${isUltra(state.inp) ? 'הכנה לאולטרה' : 'הכנה לגיבוש'}`];
   let events = 0;
   const add = rows => {
     lines.push('BEGIN:VEVENT', ...rows, 'END:VEVENT');
@@ -58,7 +59,7 @@ export function planToIcs(plan, state, now = new Date()) {
     } else if (day.left === 0) {
       const next = parse(day.iso);
       next.setDate(next.getDate() + 1);
-      add([`UID:${day.iso}@gibbush`, `DTSTAMP:${utc}`, `DTSTART;VALUE=DATE:${day.iso.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${iso(next).replace(/-/g, '')}`, 'SUMMARY:יום הגיבוש']);
+      add([`UID:${day.iso}@gibbush`, `DTSTAMP:${utc}`, `DTSTART;VALUE=DATE:${day.iso.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${iso(next).replace(/-/g, '')}`, `SUMMARY:${text(day.s[0].t)}`]);
     }
   }
   lines.push('END:VCALENDAR');

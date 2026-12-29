@@ -18,8 +18,8 @@ const LEGS = new Set(['run', 'dune', 'carry']);
 export const isLegs = k => LEGS.has(k);
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
-const half = x => Math.round(x * 2) / 2;
-const round5 = x => Math.round(x / 5) * 5;
+export const half = x => Math.round(x * 2) / 2;
+export const round5 = x => Math.round(x / 5) * 5;
 
 // Lifeguards are on duty at most Israeli beaches only in the bathing season
 // (25 March to 10 October in 2026). Kept a little narrower on purpose.
@@ -35,10 +35,10 @@ export function easyPace(run) {
 
 /* ---------- strength sessions ---------- */
 
-const ex = (n, sets, reps, unit, rest, cue) => ({ n, sets, reps, unit, rest, cue });
+export const ex = (n, sets, reps, unit, rest, cue) => ({ n, sets, reps, unit, rest, cue });
 const UNIT_TEXT = { rep: '', sec: " שנ'", m: " מ'" };
-const exLine = list => list.map(e => `${e.n} ${e.sets}×${e.reps}${UNIT_TEXT[e.unit]}`).join(' · ');
-const exMinutes = list => round5(list.reduce((t, e) => {
+export const exLine = list => list.map(e => `${e.n} ${e.sets}×${e.reps}${UNIT_TEXT[e.unit]}`).join(' · ');
+export const exMinutes = list => round5(list.reduce((t, e) => {
   const work = e.unit === 'sec' ? e.reps : e.unit === 'm' ? e.reps * 1.3 : Math.min(60, e.reps * 2.5);
   return t + e.sets * (work + e.rest);
 }, 0) / 60);

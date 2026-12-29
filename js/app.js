@@ -1,7 +1,7 @@
 // Entry point: loads the saved state, picks the screen, and handles every tap.
 import { DEFAULT_INPUT, canSave, cleanInput, emptyState, load, onChange, replaceState, save, state, update } from './store.js';
 import { add, iso, now, parse, toMin, today } from './dates.js';
-import { unitOf } from './units.js';
+import { isUltra, unitOf } from './units.js';
 import { PHASES } from './plan.js';
 import { daysBetween, findSession, freezePast, hourOf, minuteOf, moveOptions, schedule, training } from './schedule.js';
 import { MAX_PER_HOUR, buildChecklist, lastHour, loggedIn, progress, waterDone, waterPlan } from './checklist.js';
@@ -9,7 +9,7 @@ import { morph } from './html.js';
 import { heroScene, phaseDune } from './scene.js';
 import { applyTheme, isDark, watchTheme } from './theme.js';
 import { planToIcs } from './calendar.js';
-import { STEPS, onboardingView, revealView } from './views/onboarding.js';
+import { stepsOf, onboardingView, revealView } from './views/onboarding.js';
 import { todayView } from './views/today.js';
 import { prepView } from './views/prep.js';
 import { plannerView } from './views/planner.js';
@@ -355,14 +355,14 @@ const actions = {
   'ob-next': () => {
     if (inApp && !state.step && !ui.stay) return openSheet('browser');
     const d = state.draft || { ...DEFAULT_INPUT };
-    if (STEPS[state.step] && !STEPS[state.step].ok(d)) return;
-    if (state.step < STEPS.length - 1) {
+    if (!(stepsOf(d)[state.step]?.ok(d) ?? true)) return;
+    if (state.step < stepsOf(d).length - 1) {
       update(s => { s.draft = d; s.step++; });
       enter();
     }
     else {
       ui.reveal = true;
-      update(s => { s.inp = cleanInput(d); s.created = iso(today()); s.draft = null; s.step = 0; });
+      update(s => { s.inp = { ...cleanInput(d), asof: iso(today()) }; s.created = iso(today()); s.draft = null; s.step = 0; });
       buzz(20);
     }
     window.scrollTo(0, 0);
@@ -395,19 +395,30 @@ const actions = {
   edit: () => { ui.form = { ...state.inp }; ui.sheet = { name: 'edit', data: {} }; renderSheet(); },
   'save-edit': () => {
     const inp = cleanInput(ui.form);
+    // New running details count from today, so the plan starts from them and not from the old ones.
+    if (isUltra(inp) && (!isUltra(state.inp) || ['longest', 'wkm', 'dist'].some(k => inp[k] !== state.inp[k]))) inp.asof = iso(today());
     closeSheet();
     change('התוכנית עודכנה', s => {
       // Nothing done yet and the plan is new: simply start over from today. Otherwise the past is kept as it was.
-      if (!Object.values(s.done).some(w => Object.keys(w).length) && daysBetween(s.created, iso(today())) < 7) s.created = iso(today());
+      if (!Object.values(s.done).some(w => Object.keys(w).length) && daysBetween(s.created, iso(today())) < 7) { s.created = iso(today()); inp.asof = s.created; }
       else freezePast(s, today());
       s.inp = inp;
     });
     ui.sel = null;
   },
+  // After a selection: everything done so far stays, and the running details start from what was really run.
+  'to-ultra': () => {
+    const since = iso(add(today(), -30));
+    const runs = Object.values(state.done).flatMap(w => Object.values(w)).filter(r => r.k === 'run' && r.date >= since).map(r => r.km);
+    ui.form = { ...state.inp, unit: 'ultra', date: '', longest: Math.min(50, Math.round(Math.max(0, ...runs))) || DEFAULT_INPUT.longest, wkm: Math.round(runs.reduce((a, b) => a + b, 0) / 4 / 5) * 5 || DEFAULT_INPUT.wkm };
+    ui.sheet = { name: 'edit', data: { fresh: true } };
+    renderSheet();
+  },
   'save-test': () => {
-    const t = { date: iso(today()), run: ui.form.run, pull: ui.form.pull, push: ui.form.push };
+    const race = isUltra(state.inp);
+    const t = { date: iso(today()), run: ui.form.run, pull: race ? null : ui.form.pull, push: race ? null : ui.form.push };
     closeSheet();
-    change('המבדק נשמר. החזרות יתעדכנו מהשבוע הבא', s => { s.tests = [...s.tests.filter(x => x.date !== t.date), t].sort((a, b) => (a.date < b.date ? -1 : 1)); });
+    change(race ? 'המבדק נשמר. הקצב יתעדכן מהשבוע הבא' : 'המבדק נשמר. החזרות יתעדכנו מהשבוע הבא', s => { s.tests = [...s.tests.filter(x => x.date !== t.date), t].sort((a, b) => (a.date < b.date ? -1 : 1)); });
   },
 
   // checklist
@@ -441,7 +452,7 @@ const actions = {
   pain: () => {
     const { week, plan } = ctx;
     closeSheet();
-    change('נרשם. ריצות ודיונות מושהות עד סוף השבוע', s => { s.pain[week.iso] = plan.today; s.fb[week.iso] = 'pain'; });
+    change(ctx.unit.race ? 'נרשם. הריצות מושהות עד סוף השבוע' : 'נרשם. ריצות ודיונות מושהות עד סוף השבוע', s => { s.pain[week.iso] = plan.today; s.fb[week.iso] = 'pain'; });
     go('today');
   },
   'pain-over': () => change('חוזרים לתוכנית. השבוע הבא יהיה קל יותר', s => { delete s.pain[ctx.week.iso]; }),
@@ -494,7 +505,7 @@ const actions = {
   },
   fb: d => {
     const same = state.fb[d.wk] === d.v;
-    const text = { easy: 'השבוע הבא יעלה בקצת', ok: 'מצוין, ממשיכים לפי התוכנית', hard: 'השבוע הבא ירד ב-10%', pain: 'השבוע הבא: פחות ריצה ובלי דיונות. כאב שחוזר צריך בדיקה.' }[d.v];
+    const text = { easy: 'השבוע הבא יעלה בקצת', ok: 'מצוין, ממשיכים לפי התוכנית', hard: 'השבוע הבא ירד ב-10%', pain: `השבוע הבא: פחות ריצה${ctx.unit.race ? '' : ' ובלי דיונות'}. כאב שחוזר צריך בדיקה.` }[d.v];
     if (same) update(s => { delete s.fb[d.wk]; });
     else change(text, s => { s.fb[d.wk] = d.v; });
   },
@@ -581,7 +592,7 @@ async function deliver(file) {
 }
 
 const form = () => ui.form || state.draft || DEFAULT_INPUT;
-const NUMERIC = new Set(['rest', 'run', 'runs', 'pull', 'push', 'kg']);
+const NUMERIC = new Set(['rest', 'run', 'runs', 'pull', 'push', 'kg', 'dist', 'longest', 'wkm', 'rdays']);
 function setField(name, value) {
   const v = NUMERIC.has(name) ? (value === '' ? null : +value) : value;
   if (ui.form) {
@@ -618,7 +629,7 @@ document.addEventListener('submit', e => {
     update(s => { s.hours[ctx.plan.today] = data.hour; });
   }
   if (f.dataset.form === 'finish') {
-    const km = Math.min(60, Math.max(0, +data.km || 0));
+    const km = Math.min(200, Math.max(0, +data.km || 0));
     const sec = ui.sheet.data.sec;
     closeSheet();
     complete(f.dataset.wk, f.dataset.sk, { km, sec });

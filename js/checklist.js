@@ -54,7 +54,10 @@ export function buildChecklist({ sessions, main = mainSession(sessions), at, kg 
   const sea = sessions.some(s => s.sea);
   const alone = sessions.some(s => s.k === 'dune' || s.k === 'carry' || s.id === 'long');
   const gear = [...new Set(sessions.map(s => (s.k === 'dune' && s.weighted ? GEAR.duneWeighted : GEAR[s.k])))];
-  if (water.bottle) gear.push(`בקבוק עם ${ml(water.bottle)}`);
+  // Hours of running: nobody carries all the water, and food becomes part of the workout.
+  const far = main.ultra && main.min >= 90;
+  if (far) gear.push(`תיק ריצה או חגורה עם ${ml(Math.min(1500, water.bottle))} מים`, 'משהו מלוח', 'כסף ופלסטרים');
+  else if (water.bottle) gear.push(`בקבוק עם ${ml(water.bottle)}`);
   if (alone && main.k !== 'group') gear.push('מישהו יודע איפה אתה ומתי אתה חוזר');
 
   const items = [
@@ -99,8 +102,14 @@ export function buildChecklist({ sessions, main = mainSession(sessions), at, kg 
     {
       id: 'gear', icon: 'bag', level: 'prep', t: 'הציוד מוכן', when: `עד ${hm(at - 30)}`, due: at - 30,
       list: gear,
-      why: water.bottle ? `בזמן האימון שותים בערך כוס כל 15 עד 20 דקות. לאימון של ${minutes} דקות זה ${ml(water.bottle)}.` : 'לאימון קצר מ-45 דקות לא חייבים לקחת מים, אם שתית לפני.',
+      why: far ? `בריצה ארוכה שותים לפי הצמא, בערך ${water.perHour} מ"ל בשעה ואף פעם לא יותר מליטר. מתכננים מראש איפה ממלאים שוב.` : water.bottle ? `בזמן האימון שותים בערך כוס כל 15 עד 20 דקות. לאימון של ${minutes} דקות זה ${ml(water.bottle)}.` : 'לאימון קצר מ-45 דקות לא חייבים לקחת מים, אם שתית לפני.',
       fix: 'חסר משהו? עכשיו הזמן, לא באמצע האימון.',
+    },
+    far && {
+      id: 'fuel', icon: 'food', level: 'core', t: 'אוכל לדרך', when: `עד ${hm(at - 30)}`, due: at - 30,
+      d: `${Math.round(main.min / 60 * 30 / 10) * 10} עד ${Math.round(main.min / 60 * 50 / 10) * 10} גרם פחמימות לכל הריצה. בננה או 2 תמרים גדולים הם בערך 30 גרם.`,
+      why: 'הגוף שומר דלק לשעה וחצי עד שעתיים. באולטרה אוכלים 30 עד 50 גרם פחמימות בשעה, והבטן צריכה להתאמן על זה כמו הרגליים. מה שלא ניסית באימון לא אוכלים במרוץ.',
+      fix: 'אין אוכל לקחת? לקצר היום לשעה וחצי.',
     },
     hot && {
       id: 'heat', icon: 'sun', level: 'core', t: 'חם היום: כובע, קרם הגנה ומים קרים', when: 'לפני שיוצאים', due: at - 25,
@@ -117,7 +126,7 @@ export function buildChecklist({ sessions, main = mainSession(sessions), at, kg 
     {
       id: 'body', icon: 'heart', level: 'must', t: 'אין כאב, חום או מחלה', when: 'ממש לפני', due: at - 12,
       d: 'כאב חד, או כאב שמתגבר בתנועה: לא מתאמנים עליו.',
-      why: 'חום, שלשול או הקאות מייבשים את הגוף ומעלים סיכון למכת חום. כאב בשוקיים או בברכיים שמתעלמים ממנו הופך לפציעה של שבועות.',
+      why: (main.ultra ? 'לא לוקחים איבופרופן ודומיו לפני ריצה ארוכה או תוך כדי: הם מסתירים כאב ומעמיסים על הכליות. ' : '') + 'חום, שלשול או הקאות מייבשים את הגוף ומעלים סיכון למכת חום. כאב בשוקיים או בברכיים שמתעלמים ממנו הופך לפציעה של שבועות.',
       fix: 'היום נחים. אם הכאב חוזר, עוצרים ונבדקים אצל רופא.',
     },
     {

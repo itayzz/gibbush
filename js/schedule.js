@@ -1,14 +1,22 @@
 // Joins the plan with what actually happened: done, skipped and moved sessions, and pain reports.
 import { buildPlan, isLegs, placementCost, restDaySession } from './plan.js';
+import { buildUltra } from './ultra.js';
+import { isUltra } from './units.js';
 import { diff, iso, parse, toMin } from './dates.js';
 
 const copy = x => JSON.parse(JSON.stringify(x));
 const isFixed = s => s.fixed || s.k === 'gib';
 
+// Each track has its own rules. Both return the same kind of plan.
+const build = (state, today) => {
+  const opt = { created: state.created, fb: state.fb, tests: state.tests };
+  return isUltra(state.inp) ? buildUltra(state.inp, { ...opt, done: state.done, today: iso(today) }) : buildPlan(state.inp, opt);
+};
+
 export const isTraining = s => s.k !== 'rest' && s.k !== 'gib';
 
 export function schedule(state, today) {
-  const plan = buildPlan(state.inp, { created: state.created, fb: state.fb, tests: state.tests });
+  const plan = build(state, today);
   if (plan.err) return plan;
   const now = iso(today);
   plan.today = now;
@@ -73,9 +81,12 @@ export function findSession(plan, wk, key) {
   return plan.weeks.find(w => w.iso === wk)?.days.flatMap(d => d.s).find(s => s.key === key && isTraining(s)) || null;
 }
 
-// The hour of that day's training: a change for that day, the group's hour, or the usual hour.
+// The hour of that day's training: a change for that day, the group's or the long run's hour, or the usual hour.
 export function hourOf(state, day) {
-  return state.hours[day.iso] || (day.g ? state.inp.ghour : state.inp.hour);
+  if (state.hours[day.iso]) return state.hours[day.iso];
+  // An ultra's long run takes hours, so it has a start time of its own.
+  if (day.s.some(s => s.ultra && s.id === 'long')) return state.inp.lhour;
+  return (day.g ? state.inp.ghour : state.inp.hour);
 }
 export const minuteOf = (state, day) => toMin(hourOf(state, day));
 
@@ -123,7 +134,7 @@ export function totals(plan) {
 
 // Freeze the weeks that are over, so editing the details never rewrites the past.
 export function freezePast(state, today) {
-  const plan = buildPlan(state.inp, { created: state.created, fb: state.fb, tests: state.tests });
+  const plan = build(state, today);
   if (plan.err) return;
   const now = iso(today);
   for (const w of plan.weeks) if (w.days[6].iso < now && !state.frozen[w.iso]) state.frozen[w.iso] = copy(w);
