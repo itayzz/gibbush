@@ -1,6 +1,7 @@
 // Command-line entry: jsc -m tests/cli.js
 import './env.js';
 import './plan.test.js';
+import './ultra.test.js';
 import './checklist.test.js';
 import './state.test.js';
 import { results } from './harness.js';
