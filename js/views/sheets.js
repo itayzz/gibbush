@@ -124,11 +124,18 @@ export const sheets = {
   },
   restore: () => `${sheetHead('שחזור מגיבוי')}${restoreForm()}`,
 
+  // For links opened inside TikTok or Instagram.
+  browser({ ios }) {
+    const steps = ['ללחוץ על שלוש הנקודות או על כפתור השיתוף, בפינה למעלה', `לבחור ״פתיחה בדפדפן״, ב-${ios ? 'Safari' : 'Chrome'}`, 'להתחיל שם את התוכנית'];
+    return `${sheetHead('עדיף לפתוח בדפדפן', 'מה שממלאים כאן נשמר רק בתוך האפליקציה שממנה הגעת, ואפשר לאבד אותו.')}<ol class="steps">${map(steps, s => `<li>${tx(s)}</li>`)}</ol>
+      <div class="btns col-b">${btn('להעתיק את הקישור', 'copy-link', { cls: 'cta' })}${btn('להמשיך כאן בכל זאת', 'stay-here', {})}</div>`;
+  },
+
   install({ ios }) {
     const steps = ios
       ? ['לפתוח את האתר בספארי', 'ללחוץ על כפתור השיתוף, הריבוע עם החץ למעלה', 'לבחור ״הוספה למסך הבית״']
       : ['לפתוח את תפריט הדפדפן, שלוש הנקודות', 'לבחור ״הוספה למסך הבית״ או ״התקנת האפליקציה״', 'לאשר'];
-    return `${sheetHead('להוסיף למסך הבית')}<ol class="steps">${map(steps, s => `<li>${esc(s)}</li>`)}</ol>`;
+    return `${sheetHead('להוסיף למסך הבית', ios ? 'כדאי לפני שממלאים פרטים: מה שנשמר בספארי לא עובר לאייקון.' : '')}<ol class="steps">${map(steps, s => `<li>${esc(s)}</li>`)}</ol>`;
   },
 
   reset() {

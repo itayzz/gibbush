@@ -2,7 +2,7 @@
 import { esc, map, tx, when } from '../html.js';
 import { icon } from '../icons.js';
 import { DAY_NAMES, DAY_SHORT, add, diff, fmtLong, iso, mmss, parse, today } from '../dates.js';
-import { UNITS } from '../units.js';
+import { UNITS, unitOf } from '../units.js';
 import { easyPace } from '../plan.js';
 import { ml, waterPlan } from '../checklist.js';
 import { thumb } from '../scene.js';
@@ -69,7 +69,7 @@ export const levelFields = d => runField(d)
   + slider('pull', d, { label: 'מקסימום מתח', min: 0, max: 30, step: 1, show: x => x, hint: d.pull < 3 ? 'נתחיל מירידות איטיות, ככה מגיעים למתח הראשון.' : '' })
   + slider('push', d, { label: 'מקסימום שכיבות סמיכה', min: 0, max: 100, step: 1, show: x => x })
   + when(usesSwim(d), () => swimField(d));
-export const usesSwim = d => { const u = UNITS[d.unit]; return !!u && (u.every === 'swim' || u.extra === 'swim'); };
+export const usesSwim = d => { const u = unitOf(d); return !!d.unit && (u.every === 'swim' || u.extra === 'swim'); };
 export const swimField = d => row('שחייה', seg('swim', [['none', 'כמעט לא'], ['basic', 'בסיסי'], ['strong', '1 ק"מ ברצף']], d.swim, 'רמת שחייה'));
 
 export const testFields = d => slider('run', d, { label: 'זמן 2 ק"מ', min: 360, max: 840, step: 5, show: mmss })

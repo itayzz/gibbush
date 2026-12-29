@@ -2,7 +2,7 @@
 import { esc, map, tx } from '../html.js';
 import { icon } from '../icons.js';
 import { fmtShort } from '../dates.js';
-import { UNITS } from '../units.js';
+import { unitOf } from '../units.js';
 import { bodyFields, dateField, dateOk, groupField, levelFields, restField, unitField } from './fields.js';
 
 export const STEPS = [
@@ -15,12 +15,12 @@ export const STEPS = [
 ];
 const LAST = STEPS.length - 1;
 
-export function onboardingView({ draft, step }) {
+export function onboardingView({ draft, step, homeFirst }) {
   if (!step) {
     return `<div class="view ob ob0" data-key="ob0"><div class="scene" id="scene" data-keep data-demo="1" data-foot="148"></div>
       <div class="ob0-in"><h1>מתכוננים לגיבוש</h1>
       <p>תוכנית אישית מסביב לכושר הקרבי שלך: ריצות, חיזוקים, דיונות ושחייה. עם צ'קליסט לפני כל אימון, עד יום הגיבוש.</p></div>
-      <div class="ob0-go"><button type="button" class="btn cta" data-act="ob-next"><span>לבנות תוכנית</span></button><button type="button" class="link on-sand" data-act="sheet" data-name="restore">יש לי גיבוי</button></div></div>`;
+      <div class="ob0-go"><button type="button" class="btn cta" data-act="ob-next"><span>לבנות תוכנית</span></button><button type="button" class="link on-sand" data-act="sheet" data-name="${homeFirst ? 'install' : 'restore'}">${homeFirst ? 'באייפון: קודם להוסיף למסך הבית' : 'יש לי גיבוי'}</button>${homeFirst ? '<button type="button" class="link on-sand" data-act="sheet" data-name="restore">יש לי גיבוי</button>' : ''}</div></div>`;
   }
   const s = STEPS[step];
   const ok = s.ok(draft);
@@ -32,7 +32,7 @@ export function onboardingView({ draft, step }) {
 }
 
 export function revealView({ plan, state }) {
-  const u = UNITS[state.inp.unit];
+  const u = unitOf(state.inp);
   const n = plan.toGib;
   const nums = [[plan.N > 1 ? plan.N : n, plan.N > 1 ? 'שבועות' : 'ימים'], [Math.round(plan.tot.km), 'ק"מ ריצה'], [plan.tot.sessions, 'אימונים אישיים']];
   return `<div class="view ob0 reveal" data-key="reveal"><div class="scene" id="scene" data-keep data-draw="1" data-foot="122"></div>
