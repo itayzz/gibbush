@@ -134,7 +134,7 @@ test('שחייה בים רק בעונת הרחצה', () => {
 });
 
 test('סחיבות: לכל היותר פעם בשבוע, לא בשבוע קל ולא אחרי כאב', () => {
-  for (const unit of ['matkal', 'shaldag', 'tzanhanim', 'golani', 'sayarot', 'u669']) {
+  for (const unit of ['matkal', 'shaldag', 'tzanhanim', 'yahatiot', 'golani', 'sayarot', 'u669']) {
     const p = make({ unit });
     for (const w of p.weeks) {
       const carry = personal(w).filter(s => s.k === 'carry');
@@ -195,7 +195,7 @@ test('מעבר שעון קיץ לא מזיז ימים', () => {
 });
 
 test('סחיבה ודיונה לא באותו שבוע, ושתיהן מופיעות לאורך התוכנית', () => {
-  for (const unit of ['matkal', 'shaldag', 'tzanhanim', 'golani', 'sayarot', 'u669']) {
+  for (const unit of ['matkal', 'shaldag', 'tzanhanim', 'yahatiot', 'golani', 'sayarot', 'u669']) {
     const p = make({ unit, date: '2027-04-15' });
     let dunes = 0;
     let carries = 0;

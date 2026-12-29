@@ -2,6 +2,7 @@ import { test, eq, ok, random } from './harness.js';
 import { emptyState, clean, prune, DEFAULT_INPUT } from '../js/store.js';
 import { findSession, freezePast, hourOf, moveOptions, schedule, totals, training, weekTotals } from '../js/schedule.js';
 import { isLegs } from '../js/plan.js';
+import { UNITS } from '../js/units.js';
 import { planToIcs } from '../js/calendar.js';
 import { add, iso, parse } from '../js/dates.js';
 import { tx } from '../js/html.js';
@@ -103,6 +104,23 @@ test('גיבוי ושחזור מחזירים בדיוק אותם נתונים', 
   st.hours['2027-01-19'] = '18:30';
   freezePast(st, parse('2027-01-20'));
   eq(clean(JSON.parse(JSON.stringify(st))), JSON.parse(JSON.stringify(st)));
+});
+
+test('עדכון האפליקציה לא מאפס תוכנית שנבנתה לסוג גיבוש שהוסר', () => {
+  eq(Object.keys(UNITS), ['shayetet', 'matkal', 'tzanhanim', 'yahatiot', 'sayarot']);
+  const now = '2027-01-20';
+  // What each old type trained: the kinds in its plan must stay as they were.
+  const old = { shayetet: ['swim', 'swim'], matkal: ['carry', 'crawl'], sayarot: ['carry', 'crawl'], yahatiot: ['carry', 'crawl'], shaldag: ['carry', 'crawl'], tzanhanim: ['carry', 'crawl'], golani: ['carry', 'crawl'], u669: ['swim', 'carry'] };
+  for (const [unit, kinds] of Object.entries(old)) {
+    const st = fresh({ unit });
+    all(at(st, now)).filter(s => s.date < now).forEach(s => mark(st, s));
+    const s = clean(JSON.parse(JSON.stringify(st)));
+    ok(s.inp, `${unit} was reset`);
+    eq([at(s, now).unit.every, at(s, now).unit.extra], kinds, unit);
+    eq([s.done, s.created, { ...s.inp, unit }], [st.done, st.created, st.inp], unit);
+    eq(all(at(s, now)).map(x => [x.date, x.key, x.t, !!x.done]), all(at(st, now)).map(x => [x.date, x.key, x.t, !!x.done]), unit);
+  }
+  eq(clean({ inp: { ...INP, unit: 'toString' }, created: '2026-12-21' }).inp, null);
 });
 
 test('גיבוי שבור או זדוני לא מפיל את האפליקציה', () => {
